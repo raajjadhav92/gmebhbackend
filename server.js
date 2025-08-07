@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+// const rateLimit = require('express-rate-limit'); // disabled in your code
 const mongoSanitize = require('express-mongo-sanitize');
 const xss = require('xss-clean');
 const hpp = require('hpp');
@@ -18,7 +18,7 @@ const roomRoutes = require('./routes/roomRoutes');
 const bookRoutes = require('./routes/bookRoutes');
 const placementRoutes = require('./routes/placementRoutes');
 const feedbackRoutes = require('./routes/feedbackRoutes');
-const testRoutes = require('./routes/testRoutes');
+const testRoutes = require('./routes/testRoutes'); // <-- your test route
 
 // Initialize express app
 const app = express();
@@ -41,22 +41,10 @@ const securityHeaders = helmet({
 
 // CORS configuration
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: "https://gmebhfrontend.vercel.app",
   credentials: true,
   optionsSuccessStatus: 200
 };
-
-// Rate limiting - DISABLED
-// const authLimiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 5, // limit each IP to 5 requests per windowMs
-//   message: 'Too many authentication attempts, please try again later.'
-// });
-
-// const generalLimiter = rateLimit({
-//   windowMs: 15 * 60 * 1000, // 15 minutes
-//   max: 100 // limit each IP to 100 requests per windowMs
-// });
 
 // Dummy middleware to replace rate limiters
 const authLimiter = (req, res, next) => next();
@@ -68,17 +56,6 @@ const securityLogger = (req, res, next) => {
   next();
 };
 
-// Data sanitization middleware
-const sanitizeData = (req, res, next) => {
-  mongoSanitize()(req, res, () => {
-    xss()(req, res, next);
-  });
-};
-
-// Input validation middleware - DISABLED
-// const validateInput = hpp();
-const validateInput = (req, res, next) => next(); // Dummy middleware
-
 // Apply security middleware
 app.use(securityHeaders);
 app.use(cors(corsOptions));
@@ -88,26 +65,19 @@ app.use(securityLogger);
 
 // Body parsing with size limits
 app.use(express.json({ 
-  limit: '1mb', // Reduced from 10mb for security
+  limit: '1mb',
   verify: (req, res, buf) => {
-    // Store raw body for webhook verification if needed
     req.rawBody = buf;
   }
 }));
 app.use(express.urlencoded({ 
   extended: true, 
   limit: '1mb',
-  parameterLimit: 20 // Limit number of parameters
+  parameterLimit: 20
 }));
 
-// Cookie parser for secure cookie handling
+// Cookie parser
 app.use(cookieParser());
-
-// Data sanitization middleware - DISABLED
-// app.use(sanitizeData);
-
-// Input validation and sanitization - DISABLED
-// app.use(validateInput);
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -116,7 +86,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/placements', placementRoutes);
 app.use('/api/feedback', feedbackRoutes);
-app.use('/api/test', testRoutes);
+app.use('/api/test', testRoutes); // <-- Use testRoutes here
 
 // Health check endpoint
 app.get('/health', (req, res) => {
